@@ -151,6 +151,12 @@ def BuildApp(SourceFolder: FileIO, TargetList: List[str]) -> None:
         help="Remove all build artifacts for the target before building.",
         action="store_true",
     )
+    parser.add_argument(
+        "--no-lld",
+        help="Link with the system linker instead of the lld shipped with "
+        "--llvm-position (lld is used automatically when it is present).",
+        action="store_true",
+    )
     BuildContext.Arguments = parser.parse_args()
 
     # Anchor every path to the repo root (the dir containing SourceFolder) so
@@ -166,7 +172,10 @@ def BuildApp(SourceFolder: FileIO, TargetList: List[str]) -> None:
         _CleanBuildArtifacts(TargetList)
 
     if BuildContext.Arguments.llvm_position != "":
-        InitLLVMConfig(BuildContext.Arguments.llvm_position)
+        InitLLVMConfig(
+            BuildContext.Arguments.llvm_position,
+            EnableLld=not BuildContext.Arguments.no_lld,
+        )
 
     try:
         Logger.Log(LogLevelEnum.Info, f"Python version {sys.version}")

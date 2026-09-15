@@ -5,6 +5,7 @@ from .LogLevelEnum import LogLevelEnum
 from .BuildContext import BuildContext
 from .SystemEnum import SystemEnum
 from .Config import LLVMConfig
+from .Functions import RunLinkCommand
 from typing import List, Tuple
 
 import concurrent.futures
@@ -139,6 +140,12 @@ def TestModule(
         if os.path.exists(Obj):
             NewestModuleInput = max(NewestModuleInput, os.path.getmtime(Obj))
 
+    # A shared test header (RuntimeTestFixture.hpp) is an input of EVERY test
+    # TU, so it invalidates all of them — the per-source mtime alone would miss
+    # a header-only change.
+    for Header in glob.glob(TestPath + "*.hpp"):
+        NewestModuleInput = max(NewestModuleInput, os.path.getmtime(Header))
+
     CompileFlags: str = (
         f"-std={CxxStanderd} {ArgumentsAdded} -I{ModulePath}/Public/ "
         f"{LLVMConfig.LLVMIncludeCommand}"
@@ -181,10 +188,11 @@ def TestModule(
 
     TestObjects: List[str] = [_TestObjectPath(ModuleName, S) for S in Sources]
 
-    BuildResult = os.system(
+    BuildResult = RunLinkCommand(
         f"g++ -std={CxxStanderd} {' '.join(TestObjects)} {' '.join(ModuleOFiles)} "
         f"-o {ExePosition} {ArgumentsAdded} -I{ModulePath}/Public/ "
-        f"{LLVMConfig.LLVMCommand}"
+        f"{LLVMConfig.LLVMCommand}",
+        LLVMConfig.LLVMLinkerFlags,
     )
 
     if BuildResult != 0:

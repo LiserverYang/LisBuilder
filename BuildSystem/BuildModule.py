@@ -5,7 +5,7 @@ from .Logger import Logger
 from .LogLevelEnum import LogLevelEnum
 from .FileSystem import FileIO
 from .BinaryTypeEnum import BinaryTypeEnum
-from .Functions import GetCurrentSystem
+from .Functions import GetCurrentSystem, RunLinkCommand
 from .SystemEnum import SystemEnum
 from .TestModule import TestModule, GetTestExePath
 from .FormatCheck import CheckFormat, FormatFile
@@ -493,9 +493,12 @@ def _TestsNeedUpdate(TestPath: str, TestExePath: str) -> bool:
     if not os.path.exists(TestExePath):
         return True
     TestTime: float = os.stat(TestExePath).st_mtime
-    for Src in glob.glob(os.path.join(TestPath, "*.cpp")):
-        if FileIO(Src).LastChange() >= TestTime:
-            return True
+    # Headers count too: the test sources share RuntimeTestFixture.hpp, and a
+    # header-only change would otherwise never rebuild the binary.
+    for Pattern in ("*.cpp", "*.hpp"):
+        for Src in glob.glob(os.path.join(TestPath, Pattern)):
+            if FileIO(Src).LastChange() >= TestTime:
+                return True
     return False
 
 
@@ -900,7 +903,7 @@ def BuildModule(ModuleName: str):
             f"-L{BinaryFilesDir}/ {LinkDependsStr} "
             f"{ModuleAddedArguments} {TargetAddedArguments}"
         )
-        BuildResult = os.system(LinkCommand)
+        BuildResult = RunLinkCommand(LinkCommand, LLVMConfig.LLVMLinkerFlags)
 
     elif ModuleConfiguration.BinaryType == BinaryTypeEnum.DynamicLib:
         LinkCommand = (
@@ -909,7 +912,7 @@ def BuildModule(ModuleName: str):
             f"-L{BinaryFilesDir}/ {LinkDependsStr} -fPIC -shared "
             f"{ModuleAddedArguments} {TargetAddedArguments}"
         )
-        BuildResult = os.system(LinkCommand)
+        BuildResult = RunLinkCommand(LinkCommand, LLVMConfig.LLVMLinkerFlags)
 
     else:  # StaticLib
         StaticLibPath = _StaticLibOutputPath(BinaryFilesDir, LibPrefix, ModuleName)
