@@ -218,7 +218,7 @@ def TestModule(
         if subprocess.run([ExePosition], env=RunEnv).returncode != 0:
             Logger.Log(
                 LogLevelEnum.Error,
-                f"Test module '{ModuleName}' faild. See log to find out what happend.",
+                f"Test module '{ModuleName}' failed. See the log to find out what happened.",
                 True,
                 -1,
             )
@@ -265,8 +265,8 @@ def TestModule(
     if FailedShards:
         Logger.Log(
             LogLevelEnum.Error,
-            f"Test module '{ModuleName}' faild in {len(FailedShards)} of {Shards} "
-            f"shard(s). See log to find out what happend.",
+            f"Test module '{ModuleName}' failed in {len(FailedShards)} of {Shards} "
+            f"shard(s). See the log to find out what happened.",
             True,
             -1,
         )
