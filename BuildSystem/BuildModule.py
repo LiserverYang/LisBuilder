@@ -10,6 +10,7 @@ from .SystemEnum import SystemEnum
 from .TestModule import TestModule, GetTestExePath
 from .FormatCheck import CheckFormat, FormatFile
 from .ModuleBase import ModuleBase
+from .Config import LLVMConfig
 
 from typing import List, Tuple
 
